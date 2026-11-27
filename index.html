@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- セキュリティ設定：外部との通信・外部ファイルの読み込みをすべて禁止しています（AIにも直接は送りません） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>スライド指示メーカー</title>
+<style>
+:root{
+  --bg:#f5f6f8;--card:#fff;--text:#1d2330;--muted:#667085;--line:#e3e6eb;--head:#f0f2f5;
+  --accent:#2f6fed;--accent-soft:#e8effd;--danger:#d92d20;--warn:#9a5b00;--warn-bg:#fff6e5;--good:#15803d;--radius:12px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#111418;--card:#1a1f26;--text:#e8eaed;--muted:#9aa4b2;--line:#2b323c;--head:#222833;
+  --accent:#6b9bff;--accent-soft:#1e2a44;--danger:#ff6b5e;--warn:#ffcf7a;--warn-bg:#3a2c10;--good:#4ade80}
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.55}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.wrap{max-width:1360px;margin:0 auto;padding:10px 16px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:18px;margin:0;font-weight:700}
+.secure{font-size:12px;color:var(--muted)}
+.presets{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+main{padding-bottom:40px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,0.85fr);gap:16px;align-items:start}
+.outcol{position:sticky;top:64px}
+@media (max-width:980px){ .layout{grid-template-columns:1fr} .outcol{position:static} }
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0}
+.card>h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card>h2 .num{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;align-items:center;justify-content:center;flex:none}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.cardhead h2{margin:0;font-size:15px}
+.hint{color:var(--muted);font-size:13px;margin:0 0 10px}
+.muted{color:var(--muted)}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+button{font:inherit}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--bg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.small{padding:3px 9px;font-size:13px}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted)}
+.btn.ghost:hover{color:var(--text);background:var(--bg)}
+.btn.danger{color:var(--danger)}
+input,select,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+input[type=color]{padding:2px;width:42px;height:34px}
+textarea{width:100%;resize:vertical}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field>span{font-size:12px;color:var(--muted);font-weight:600}
+.checks{display:flex;flex-direction:column;gap:4px}
+.checks label{display:flex;gap:8px;align-items:flex-start}
+.checks input{margin-top:4px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{border:1px solid var(--line);background:var(--card);color:var(--text);padding:6px 12px;border-radius:999px;cursor:pointer;font-size:14px}
+.pill[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.note{font-size:13px;color:var(--muted);background:var(--head);border-radius:8px;padding:8px 10px;margin-top:6px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--muted);font-size:14px}
+body.dragging .drop{border-color:var(--accent);background:var(--accent-soft)}
+.refitem{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px}
+.refitem .rh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.refitem .rh strong{flex:1;overflow-wrap:anywhere}
+.refitem pre{white-space:pre-wrap;font-family:inherit;font-size:13px;max-height:160px;overflow:auto;background:var(--head);border-radius:8px;padding:8px;margin:8px 0 0}
+.out textarea{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Yu Gothic UI",monospace;font-size:13px;line-height:1.6;min-height:420px}
+.outbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.outbar .grow{flex:1}
+.badge{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--head);color:var(--muted)}
+.badge.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.steps{display:flex;gap:4px;margin-bottom:8px}
+.steps button{flex:1}
+table.map{width:100%;border-collapse:collapse;font-size:13px}
+table.map td{border-top:1px solid var(--line);padding:4px 6px}
+/* テーマ */
+.tagbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:3px 10px;border-radius:999px;cursor:pointer;font-size:13px}
+.tag[aria-pressed="true"]{background:var(--text);border-color:var(--text);color:var(--card)}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:520px;overflow:auto;padding:2px}
+.th{border:2px solid transparent;border-radius:10px;background:none;padding:0;cursor:pointer;text-align:left;color:var(--text)}
+.th[aria-pressed="true"]{border-color:var(--accent)}
+.th .nm{display:flex;justify-content:space-between;gap:4px;font-size:12.5px;font-weight:600;padding:5px 4px 2px}
+.th .fav{color:var(--muted);font-size:14px;padding:0 2px}
+.th .fav.on{color:#f59e0b}
+.tile{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--t-bg);color:var(--t-tx)}
+.tile .tt{position:absolute;left:9%;top:12%;width:55%;height:9%;border-radius:2px;background:var(--t-main)}
+.tile .st{position:absolute;left:9%;top:26%;width:35%;height:4%;border-radius:2px;background:var(--t-tx);opacity:.35}
+.tile .b{position:absolute;bottom:14%;width:9%;border-radius:2px 2px 0 0}
+.tile .b1{left:12%;height:24%;background:var(--t-sub)}
+.tile .b2{left:25%;height:36%;background:var(--t-main)}
+.tile .b3{left:38%;height:48%;background:var(--t-accent)}
+.tile .c{position:absolute;right:11%;bottom:16%;width:24%;aspect-ratio:1;border-radius:50%;border:6px solid var(--t-main);border-right-color:var(--t-accent)}
+.d-line .tt{height:6%;background:var(--t-tx);opacity:.85}.d-line::after{content:"";position:absolute;left:9%;right:9%;top:34%;height:1px;background:var(--t-main)}
+.d-block .tt{left:0;top:0;width:100%;height:22%;border-radius:0}.d-block .st{top:30%}
+.d-kpi .b{display:none}.d-kpi .c{display:none}
+.d-kpi::before,.d-kpi::after{content:"";position:absolute;bottom:14%;width:24%;height:34%;border-radius:6px;background:var(--t-sub)}
+.d-kpi::before{left:9%;box-shadow:inset 0 -6px 0 var(--t-accent)}.d-kpi::after{left:38%;box-shadow:inset 0 -6px 0 var(--t-main)}
+.d-iso .b{transform:skewY(-25deg);transform-origin:bottom left;box-shadow:5px -3px 0 rgba(0,0,0,.18)}
+.d-iso .c{border-radius:6px;transform:rotate(45deg) scale(.8);border-width:5px}
+.d-sketch .tt,.d-sketch .b{border:2px solid var(--t-tx);border-radius:4px 7px 3px 6px}
+.d-sketch .b{background:transparent}.d-sketch .b2{background:var(--t-main)}
+.d-sketch .c{border-style:dashed}
+.d-note{background-image:repeating-linear-gradient(0deg,transparent 0 13px,rgba(0,0,0,.08) 13px 14px)}
+.d-sticky .b{width:16%;height:26%!important;bottom:18%;border-radius:2px;transform:rotate(-4deg);box-shadow:1px 2px 3px rgba(0,0,0,.2)}
+.d-sticky .b1{left:10%}.d-sticky .b2{left:30%;transform:rotate(3deg)}.d-sticky .b3{left:50%}
+.d-wash{background:radial-gradient(circle at 25% 70%,color-mix(in srgb,var(--t-main) 35%,transparent) 0 22%,transparent 40%),radial-gradient(circle at 75% 35%,color-mix(in srgb,var(--t-accent) 35%,transparent) 0 18%,transparent 38%),var(--t-bg)}
+.d-wash .b{opacity:.65;filter:blur(.4px)}
+.d-wa::after{content:"";position:absolute;right:8%;top:10%;width:12%;aspect-ratio:1;background:var(--t-accent);border-radius:2px}
+.d-wa .tt{height:6%}
+.d-retro{box-shadow:inset 0 0 0 4px var(--t-bg),inset 0 0 0 6px var(--t-tx)}
+.d-retro .c{border-width:8px}
+.d-dark .st{opacity:.5}
+.d-neon .b{box-shadow:0 0 8px var(--t-accent)}.d-neon .c{box-shadow:0 0 8px var(--t-main)}
+.d-gold::after{content:"";position:absolute;left:9%;right:9%;bottom:8%;height:2px;background:var(--t-accent)}
+.d-grad{background:linear-gradient(135deg,var(--t-bg),color-mix(in srgb,var(--t-main) 25%,var(--t-bg)))}
+.d-grad .b{border-radius:6px}
+.d-news .tt{height:12%;width:82%}.d-news .b{display:none}.d-news .c{display:none}
+.d-news::before{content:"";position:absolute;left:9%;right:9%;top:42%;bottom:12%;background:repeating-linear-gradient(90deg,transparent 0 30%,var(--t-tx) 30% calc(30% + 1px),transparent calc(30% + 1px) 34%),repeating-linear-gradient(0deg,transparent 0 6px,color-mix(in srgb,var(--t-tx) 30%,transparent) 6px 7px);opacity:.5}
+.d-grid{background-image:linear-gradient(color-mix(in srgb,var(--t-tx) 20%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--t-tx) 20%,transparent) 1px,transparent 1px);background-size:12px 12px}
+.d-grid .b{background:transparent;border:1.5px solid var(--t-tx)}.d-grid .c{border-color:var(--t-tx)}
+.d-chalk .tt{background:transparent;border-bottom:3px dashed var(--t-tx)}.d-chalk .b{background:transparent;border:2px dashed var(--t-main)}.d-chalk .b3{border-color:var(--t-accent)}
+.d-time .b{display:none}.d-time .c{display:none}
+.d-time::before{content:"";position:absolute;left:9%;right:9%;top:62%;height:3px;background:var(--t-main)}
+.d-time::after{content:"";position:absolute;left:20%;top:56%;width:8%;aspect-ratio:1;border-radius:50%;background:var(--t-accent);box-shadow:46px 0 0 var(--t-main),92px 0 0 var(--t-sub)}
+.d-map{background:linear-gradient(115deg,transparent 40%,color-mix(in srgb,var(--t-sub) 60%,transparent) 40% 44%,transparent 44%),linear-gradient(20deg,transparent 60%,color-mix(in srgb,var(--t-sub) 60%,transparent) 60% 63%,transparent 63%),var(--t-bg)}
+.d-map .b{display:none}.d-map .c{width:12%;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:none;background:var(--t-accent);right:30%;bottom:30%}
+.d-minimal .tt{width:30%;height:7%}.d-minimal .st{display:none}.d-minimal .b{display:none}.d-minimal .c{width:14%;border-width:3px}
+.d-pop .tt{transform:rotate(-2deg)}.d-pop .b{border-radius:50% 50% 4px 4px}.d-pop .c{border-width:9px}
+.d-text .b{display:none}.d-text .c{display:none}
+.d-text::before{content:"";position:absolute;left:9%;right:30%;top:40%;bottom:16%;background:repeating-linear-gradient(0deg,transparent 0 7px,color-mix(in srgb,var(--t-tx) 35%,transparent) 7px 9px)}
+.themedetail{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;grid-template-columns:180px 1fr;gap:12px}
+.themedetail .tile{width:180px}
+.themedetail p{margin:0 0 6px;font-size:13px}
+@media (max-width:600px){ .themedetail{grid-template-columns:1fr} }
+dialog{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);color:var(--text);padding:20px;width:min(480px,92vw)}
+dialog::backdrop{background:rgba(0,0,0,.35)}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:16px}
+footer a{color:var(--accent)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.show{opacity:1}
+
+.flow{width:100%;border-collapse:separate;border-spacing:0 6px}
+.flow td{vertical-align:top}
+.flow td.no{width:28px;color:var(--muted);font-weight:700;padding-top:8px;text-align:center}
+.flow input,.flow select{width:100%}
+.flow td.ops{white-space:nowrap;width:1%}
+.flow .sub{margin-top:4px;font-size:13px}
+.ck label{display:flex;gap:8px;align-items:flex-start;padding:3px 0}
+.ck input{margin-top:4px}
+@media (max-width:600px){ .flow tr{display:grid;grid-template-columns:28px 1fr;gap:4px} .flow td.fig,.flow td.ops{grid-column:2} }
+</style>
+</head>
+<body>
+<header><div class="wrap top"><h1>スライド指示メーカー</h1><span class="secure">🔒 外部通信なし・AIに直接は送りません</span><div id="presets" class="presets"></div></div></header>
+<main class="wrap"><div class="layout"><div id="form"></div><div class="outcol" id="out"></div></div></main>
+<footer id="foot"></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(() => {
+'use strict';
+const PROMO = { url: '', label: '高機能版はこちら' };
+const VERSION = '1.0.0';
+const TOOL='prompt-slides:';
+/* ===== 共通部品（資料づくり指示メーカー／スライド指示メーカー） ===== */
+const KIT='ai-prompt-kit:';          // 2つのツールで共有する設定（テーマのお気に入り・ブランド・伏せ字リスト）
+function pad(n){ return String(n).padStart(2,'0'); }
+function h(tag, attrs, ...kids){
+  const el=document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){
+    if(v==null || v===false) continue;
+    if(k==='class') el.className=v; else if(k==='style') el.style.cssText=v;
+    else if(k==='value') el.value=v; else if(k==='checked') el.checked=!!v;
+    else if(k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v===true?'':v);
+  }
+  for(const k of kids.flat()){ if(k==null || k===false) continue; el.append(k instanceof Node ? k : document.createTextNode(String(k))); }
+  return el;
+}
+let toastTimer;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2400); }
+function download(name, text, type){
+  const blob=new Blob([text],{type}); const a=h('a',{href:URL.createObjectURL(blob), download:name});
+  document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500);
+}
+async function copyText(text, msg){
+  try{ await navigator.clipboard.writeText(text); toast(msg||'コピーしました'); return; }catch(e){}
+  const ta=h('textarea',{style:'position:fixed;left:-9999px'}); ta.value=text; document.body.append(ta); ta.select();
+  try{ document.execCommand('copy'); toast(msg||'コピーしました'); }catch(e){ toast('コピーできませんでした。手動で選択してください'); }
+  ta.remove();
+}
+function lsGet(k, def){ try{ const v=localStorage.getItem(k); return v==null?def:JSON.parse(v); }catch(e){ return def; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function ssGet(k, def){ try{ const v=sessionStorage.getItem(k); return v==null?def:JSON.parse(v); }catch(e){ return def; } }
+function ssSet(k, v){ try{ sessionStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function debounce(fn, ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); }; }
+function pills(options, value, onChange, multi){
+  const wrap=h('div',{class:'pills'});
+  const sel = multi ? new Set(value) : null;
+  for(const [k,l,title] of options){
+    const b=h('button',{type:'button', class:'pill', title:title||null, 'aria-pressed':String(multi ? sel.has(k) : value===k), onclick:()=>{
+      if(multi){ sel.has(k)?sel.delete(k):sel.add(k); b.setAttribute('aria-pressed',String(sel.has(k))); onChange([...sel]); }
+      else { wrap.querySelectorAll('.pill').forEach(x=>x.setAttribute('aria-pressed','false')); b.setAttribute('aria-pressed','true'); onChange(k); }
+    }}, l);
+    wrap.append(b);
+  }
+  return wrap;
+}
+
+/* ===== 資料の読み込み（Word・PowerPoint・テキスト）：ブラウザの中だけで文字を取り出す ===== */
+function decodeText(buf){ const u8=new Uint8Array(buf); try{ return new TextDecoder('utf-8',{fatal:true}).decode(u8).replace(/^﻿/,''); }catch(e){ return new TextDecoder('shift_jis').decode(u8); } }
+async function openZip(buf){
+  const dv=new DataView(buf); let eocd=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65557);i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error('ファイルを開けませんでした（壊れているか、パスワード付きの可能性があります）');
+  const count=dv.getUint16(eocd+10,true); let p=dv.getUint32(eocd+16,true); const files={};
+  for(let i=0;i<count;i++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    const method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true), nlen=dv.getUint16(p+28,true), xlen=dv.getUint16(p+30,true), clen=dv.getUint16(p+32,true), lho=dv.getUint32(p+42,true);
+    files[new TextDecoder().decode(new Uint8Array(buf,p+46,nlen)).toLowerCase()]={method,csize,lho};
+    p+=46+nlen+xlen+clen;
+  }
+  return async name=>{
+    const f=files[name.toLowerCase()]; if(!f) return null;
+    const start=f.lho+30+dv.getUint16(f.lho+26,true)+dv.getUint16(f.lho+28,true);
+    const data=new Uint8Array(buf,start,f.csize);
+    if(f.method===0) return new TextDecoder().decode(data);
+    if(f.method===8){ const st=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return new TextDecoder().decode(await new Response(st).arrayBuffer()); }
+    throw new Error('未対応の圧縮形式です');
+  };
+}
+const xml=t=>new DOMParser().parseFromString(t||'<x/>','application/xml');
+const tags=(node,name)=>[...node.getElementsByTagNameNS('*',name)];
+const RELNS='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const rid=el=>el.getAttribute('r:id')||el.getAttributeNS(RELNS,'id');
+async function docxText(buf){
+  const read=await openZip(buf); const doc=xml(await read('word/document.xml'));
+  const body=tags(doc,'body')[0]; if(!body) throw new Error('Wordの本文が見つかりませんでした');
+  const lines=[], outline=[];
+  const ptext=p=>{ let t=''; for(const n of p.getElementsByTagNameNS('*','*')){ if(n.localName==='t') t+=n.textContent; else if(n.localName==='tab') t+='\t'; else if(n.localName==='br') t+='\n'; } return t; };
+  for(const el of body.children){
+    if(el.localName==='p'){
+      const t=ptext(el).trim(); if(!t) continue;
+      const ppr=[...el.children].find(c=>c.localName==='pPr');
+      let lvl=0;
+      if(ppr){
+        const st=[...ppr.children].find(c=>c.localName==='pStyle'), ol=[...ppr.children].find(c=>c.localName==='outlineLvl');
+        const v=st ? (st.getAttribute('w:val')||'') : '';
+        if(ol) lvl=Number(ol.getAttribute('w:val'))+1;
+        else if(/^(title|タイトル)/i.test(v)) lvl=1;
+        else if(/heading|見出し|^[1-9]$/i.test(v)){ const m=v.match(/(\d)/); lvl=m?Number(m[1]):1; }
+        const isList=[...ppr.children].some(c=>c.localName==='numPr');
+        if(!lvl && isList){ lines.push('・'+t); continue; }
+      }
+      if(lvl && t.length<=80){ lines.push('#'.repeat(Math.min(lvl,4))+' '+t); outline.push('　'.repeat(Math.max(0,lvl-1))+t); }
+      else lines.push(t);
+    } else if(el.localName==='tbl'){
+      for(const tr of [...el.children].filter(c=>c.localName==='tr')){
+        const cells=[...tr.children].filter(c=>c.localName==='tc').map(tc=>tags(tc,'p').map(ptext).join(' ').trim());
+        lines.push('| '+cells.join(' | ')+' |');
+      }
+    }
+  }
+  return {kind:'Word', text:lines.join('\n'), outline};
+}
+async function pptxText(buf){
+  const read=await openZip(buf);
+  const pres=xml(await read('ppt/presentation.xml')), rels=xml(await read('ppt/_rels/presentation.xml.rels'));
+  const rmap={}; for(const r of tags(rels,'Relationship')) rmap[r.getAttribute('Id')]=r.getAttribute('Target');
+  let paths=tags(pres,'sldId').map(s=>{ const t=rmap[rid(s)]; return t ? (t.startsWith('/')?t.slice(1):'ppt/'+t.replace(/^\.\//,'')) : null; }).filter(Boolean);
+  if(!paths.length) for(let i=1;i<=300;i++) paths.push(`ppt/slides/slide${i}.xml`);
+  const lines=[], outline=[]; let n=0;
+  const para=node=>tags(node,'p').map(p=>tags(p,'t').map(t=>t.textContent).join('')).filter(x=>x.trim());
+  for(const path of paths){
+    const text=await read(path); if(!text) continue;
+    n++; const doc=xml(text); let title=''; const body=[];
+    for(const sp of tags(doc,'sp')){
+      const ph=tags(sp,'ph')[0]; const type=ph?(ph.getAttribute('type')||''):'';
+      const ps=para(sp); if(!ps.length) continue;
+      if(!title && /title|ctrTitle/i.test(type)) title=ps.join(' ');
+      else body.push(...ps);
+    }
+    for(const tbl of tags(doc,'tbl')) for(const tr of tags(tbl,'tr')) body.push('| '+tags(tr,'tc').map(tc=>para(tc).join(' ')).join(' | ')+' |');
+    lines.push(`【スライド${n}】${title||'（タイトルなし）'}`, ...body.map(b=>'・'+b), '');
+    outline.push(`${n}. ${title||'（タイトルなし）'}`);
+  }
+  if(!n) throw new Error('スライドが見つかりませんでした');
+  return {kind:'PowerPoint', text:lines.join('\n').trim(), outline, slides:n};
+}
+function guessOutline(t){
+  return t.split(/\r?\n/).map(x=>x.trim()).filter(x=>x && x.length<=60 && (/^#{1,4}\s/.test(x) || /^[■□●◆◇▼【]/.test(x) || /^第[0-9０-９一二三四五六七八九十]+[章節]/.test(x) || /^[0-9０-９]{1,2}[.．、)）]\s?\S/.test(x))).slice(0,40);
+}
+async function extractFile(file){
+  const name=file.name, buf=await file.arrayBuffer();
+  if(file.size>30*1024*1024) throw new Error('ファイルが大きすぎます（30MBまで）');
+  if(/\.docx$/i.test(name)) return {name, ...(await docxText(buf))};
+  if(/\.pptx$/i.test(name)) return {name, ...(await pptxText(buf))};
+  if(/\.(doc|ppt|xls|xlsx|pdf)$/i.test(name)) throw new Error('この形式は読み込めません。Word（.docx）・PowerPoint（.pptx）・テキストに対応しています。PDFなどは内容をコピーして「貼り付け」から追加してください');
+  let text=decodeText(buf);
+  if(/\.html?$/i.test(name)) text=new DOMParser().parseFromString(text,'text/html').body.textContent.replace(/\n\s*\n+/g,'\n\n');
+  return {name, kind:'テキスト', text:text.trim(), outline:guessOutline(text)};
+}
+function setupDrop(onFiles){
+  let depth=0; const has=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+  document.addEventListener('dragenter',e=>{ if(!has(e)) return; e.preventDefault(); depth++; document.body.classList.add('dragging'); });
+  document.addEventListener('dragover',e=>{ if(has(e)) e.preventDefault(); });
+  document.addEventListener('dragleave',()=>{ depth=Math.max(0,depth-1); if(!depth) document.body.classList.remove('dragging'); });
+  document.addEventListener('drop',e=>{ if(!has(e)) return; e.preventDefault(); depth=0; document.body.classList.remove('dragging'); onFiles([...e.dataTransfer.files]); });
+}
+// 参考資料の一覧UI
+function refsPanel(refs, onChange, opt={}){
+  const box=h('div',{});
+  const fileIn=h('input',{type:'file', multiple:true, hidden:true, accept:'.docx,.pptx,.txt,.md,.csv,.html,.htm', onchange:e=>{ const fs=[...e.target.files]; e.target.value=''; addFiles(fs); }});
+  const paste=h('textarea',{rows:'3', placeholder:'PDFやWebページなどは、内容をコピーしてここに貼り付けてください'});
+  async function addFiles(fs){
+    for(const f of fs){ try{ const r=await extractFile(f); refs.push({...r, mode:opt.defaultMode||'full'}); }catch(err){ alert(`${f.name}：${err.message}`); } }
+    draw(); onChange();
+  }
+  function draw(){
+    list.replaceChildren(...refs.map((r,i)=>{
+      const chars=r.text.length;
+      return h('div',{class:'refitem'},
+        h('div',{class:'rh'}, h('strong',{}, r.name), h('span',{class:'badge'}, `${r.kind}・${r.slides?r.slides+'枚・':''}${chars.toLocaleString()}字`),
+          h('select',{'aria-label':'AIへの渡し方', onchange:e=>{ r.mode=e.target.value; onChange(); }},
+            [['full','全文を指示に入れる'],['outline','構成（見出し）だけ入れる'],['attach','AIに別途添付する（指示文に入れない）']].map(([k,l])=>h('option',{value:k, selected:r.mode===k}, l))),
+          h('button',{class:'btn ghost small', 'aria-label':'外す', onclick:()=>{ refs.splice(i,1); draw(); onChange(); }},'✕')),
+        r.outline && r.outline.length ? h('pre',{}, '構成：\n'+r.outline.slice(0,40).join('\n')) : h('pre',{}, r.text.slice(0,400)+(chars>400?' …':'')),
+        chars>30000 && r.mode==='full' ? h('p',{class:'warn'},'文章が長いため、AIによっては一度に読み込めないことがあります。「構成だけ」や「別途添付」も検討してください。') : null);
+    }));
+  }
+  const list=h('div',{});
+  box.append(
+    h('div',{class:'drop'}, 'Word（.docx）・PowerPoint（.pptx）・テキストを、ページのどこかにドラッグ＆ドロップ', h('div',{style:'margin-top:8px'}, h('button',{class:'btn', onclick:()=>fileIn.click()},'ファイルを選ぶ'), fileIn)),
+    h('div',{style:'margin-top:8px'}, paste),
+    h('div',{class:'row', style:'margin-top:6px'}, h('button',{class:'btn small', onclick:()=>{ const t=paste.value.trim(); if(!t){ toast('貼り付けた内容がありません'); return; } refs.push({name:`貼り付けた資料${refs.length+1}`, kind:'テキスト', text:t, outline:guessOutline(t), mode:opt.defaultMode||'full'}); paste.value=''; draw(); onChange(); }},'貼り付けた内容を追加')),
+    list,
+    h('p',{class:'hint', style:'margin-top:8px'},'🔒 ファイルの中身はこのページの中だけで読み取ります。どこにも送信・保存されません。'));
+  draw();
+  return {el:box, addFiles, draw};
+}
+function refsBlock(refs){
+  const used=refs.filter(r=>r.mode!=='attach' || true);
+  if(!used.length) return '';
+  return used.map((r,i)=>{
+    const tag=`参考資料${i+1}：${r.name}（${r.kind}）`;
+    if(r.mode==='attach') return `<${tag}>\n（このファイルは別途添付します）\n</参考資料${i+1}>`;
+    if(r.mode==='outline') return `<${tag}・構成のみ>\n${(r.outline&&r.outline.length?r.outline:r.text.split('\n').slice(0,30)).join('\n')}\n</参考資料${i+1}>`;
+    return `<${tag}>\n${r.text}\n</参考資料${i+1}>`;
+  }).join('\n\n');
+}
+
+/* ===== デザインテーマ（独自のパターン集） ===== */
+const THEME_TAGS=['ビジネス定番','シンプル','データ重視','図解','手描き','やわらか','水彩','和風','レトロ','高級感','テック','ダーク','明るい'];
+const THEMES=[
+  {id:'corp-blue', name:'コーポレートブルー', tags:['ビジネス定番','シンプル'], c:['#ffffff','#1f4e9c','#9db6e0','#f2a900','#1d2330'], d:'block', desc:'信頼感のある定番。社内外どちらにも使える。',
+   p:'白い背景に濃い青（#1F4E9C）を基調とし、強調は山吹色（#F2A900）を1か所だけ使う。上部に青い帯を敷いてタイトルを置き、本文はゴシック体で左揃え。グラフは青の濃淡で統一し、余白を広めに取る。'},
+  {id:'mono-accent', name:'モノトーン＋1色', tags:['シンプル','ビジネス定番'], c:['#ffffff','#222222','#bdbdbd','#e4572e','#222222'], d:'line', desc:'白・グレー・黒に、朱色1色だけで強調。',
+   p:'白・グレー・黒の3色で構成し、最も大事な数字や言葉だけを朱色（#E4572E）で強調する。装飾・影・グラデーションは使わず、細い罫線と余白で区切る。'},
+  {id:'consulting', name:'コンサル風（結論見出し）', tags:['ビジネス定番','データ重視'], c:['#ffffff','#0b2545','#8da9c4','#13315c','#1b1b1b'], d:'line', desc:'各ページ上部に結論を1文。根拠の図表を1つ。',
+   p:'各ページの上部に、そのページの結論を1文で書く「メッセージ型の見出し」を置く。その下に根拠となる図表を1つだけ配置する。色は紺（#0B2545）と青灰色（#8DA9C4）のみ。出典は左下に小さく書く。左右の余白をそろえた端正なレイアウト。'},
+  {id:'kpi', name:'データダッシュボード', tags:['データ重視','テック'], c:['#f4f6fa','#2563eb','#ffffff','#16a34a','#1d2330'], d:'kpi', desc:'大きな数字（KPIカード）とグラフで状況をひと目で。',
+   p:'重要な数字を大きなKPIカード（数値＋前年比などの増減矢印）として上段に横並びにし、下段にグラフを置く。背景は薄いグレー、カードは白の角丸。増加は緑、減少は赤で色分けし、数字には必ず単位を添える。'},
+  {id:'flat', name:'フラット図解', tags:['図解','明るい'], c:['#ffffff','#3a86ff','#8ecae6','#ffb703','#1d2330'], d:'', desc:'影のないアイコンと矢印で、仕組みを図で見せる。',
+   p:'影や立体感のないフラットデザイン。各項目に単色のシンプルなアイコンを添え、矢印と枠で関係を図解する。色は青系3色＋黄色（#FFB703）の差し色。文字は少なめにし、図だけでも理解できるようにする。'},
+  {id:'iso', name:'アイソメトリック立体図解', tags:['図解','テック'], c:['#f7f9fc','#4361ee','#a5b4fc','#f72585','#1d2330'], d:'iso', desc:'斜め上から見た積み木のような立体図で構成を説明。',
+   p:'斜め上から見たアイソメトリック（等角投影）の立体イラストで、仕組みや流れを積み木のように表現する。各ブロックにラベルを付け、背景は無地の明るいグレー。色は青紫系、強調はピンク（#F72585）。'},
+  {id:'doodle', name:'手描きノート', tags:['手描き','やわらか'], c:['#fffdf7','#2b2d42','#ffd166','#ef476f','#2b2d42'], d:'sketch note', desc:'ペンで描いたような線と吹き出しで、親しみやすく。',
+   p:'ノートにペンで描いたような手描き風。少し揺らぎのある黒い線で、矢印・吹き出し・丸囲みを使って要点を示す。マーカーで塗ったような黄色とピンクを差し色にし、堅すぎない雰囲気にする。'},
+  {id:'sticky', name:'ホワイトボード・付箋', tags:['手描き','図解'], c:['#fafafa','#fde047','#93c5fd','#fca5a5','#1d2330'], d:'sticky', desc:'付箋を貼って整理したような見た目。課題整理に。',
+   p:'ホワイトボードに付箋を貼って整理したようなレイアウト。付箋は黄・水色・ピンクで分類ごとに色を分け、少し傾けて配置する。見出しはマーカーで書いたような手書き風の文字。'},
+  {id:'water', name:'水彩やわらか', tags:['水彩','やわらか'], c:['#fffdfa','#7fb3d5','#c3e0e5','#f4a6a6','#3d3d3d'], d:'wash', desc:'淡い水彩のにじみで、やさしい印象に。',
+   p:'淡い水彩絵の具のにじみを背景や図形に使った、やさしい雰囲気。輪郭線は細く、色は水色・ミントグリーン・淡いピンク。文字は濃いグレーにして読みやすさを保つ。'},
+  {id:'wa', name:'和モダン', tags:['和風','高級感'], c:['#f7f3ea','#1e3a5f','#b9a88a','#c0392b','#1e1e1e'], d:'wa', desc:'藍と朱、広い余白で品よく。',
+   p:'生成り色の和紙のような背景に、藍色（#1E3A5F）と朱色（#C0392B）を差し色にする。余白を大きく取り、細い罫線と落款風の朱色の四角をアクセントに使う。見出しは明朝体で品よく。'},
+  {id:'retro', name:'レトロポスター', tags:['レトロ','明るい'], c:['#f3e9d2','#c8553d','#f2d0a4','#2d6a4f','#3b2f2f'], d:'retro', desc:'昭和の広告のような、懐かしく目を引くデザイン。',
+   p:'昭和の広告ポスターのようなレトロデザイン。クリーム色の紙の背景に、くすんだ赤・からし色・深緑を使う。太めの縁取り文字と放射状の模様、少しかすれた印刷の質感を加える。'},
+  {id:'dark-tech', name:'ダークテック', tags:['テック','ダーク'], c:['#0f172a','#38bdf8','#334155','#a3e635','#e2e8f0'], d:'dark neon', desc:'濃紺に光る線。IT・データ・AIの話題に。',
+   p:'濃紺（#0F172A）の背景に、水色（#38BDF8）とライムグリーン（#A3E635）の発光するような線と数字を使う。細い線のアイコンとグリッド状のレイアウトで、先進的な雰囲気にする。'},
+  {id:'navy-gold', name:'ネイビー＆ゴールド', tags:['高級感','ダーク','ビジネス定番'], c:['#0b1d3a','#d4af37','#1f3a63','#d4af37','#f5f5f5'], d:'dark gold', desc:'深い紺に金の罫線。役員会・経営報告に。',
+   p:'深いネイビー（#0B1D3A）の背景に、金色（#D4AF37）の細い罫線と数字。装飾は最小限にして、役員会・経営報告にふさわしい格調を出す。見出しは明朝体、本文はゴシック体。強調はすべて金色で統一する。'},
+  {id:'natural', name:'ナチュラルグリーン', tags:['やわらか','シンプル'], c:['#f6f8f3','#2f6b4f','#a7c4a0','#e9a23b','#253028'], d:'', desc:'深緑と若草色。環境・健康・地域の話題に。',
+   p:'生成りに近い背景に、深緑（#2F6B4F）と若草色を使う。葉や木などの自然のモチーフを控えめに添えた、落ち着いた配色。'},
+  {id:'pop', name:'ポップ＆ビビッド', tags:['明るい','図解'], c:['#fff8e7','#ff006e','#3a86ff','#ffbe0b','#1d1d1d'], d:'pop', desc:'はっきりした色と丸い形で元気よく。イベントや採用に。',
+   p:'ピンク・青・黄色のはっきりした色を組み合わせた元気なデザイン。丸みのある図形と太い文字、吹き出しを多く使う。'},
+  {id:'news', name:'新聞・雑誌レイアウト', tags:['レトロ','ビジネス定番'], c:['#fbfaf7','#111111','#888888','#b91c1c','#111111'], d:'news', desc:'大見出し＋段組み。読ませる資料に。',
+   p:'新聞の1面のように、大きな見出しと段組みで構成する。白黒を基本にし、重要な箇所だけ赤。見出しの下に要約（リード文）を置き、本文は短い段落で区切る。'},
+  {id:'textbook', name:'教科書・学習帳', tags:['やわらか','図解'], c:['#ffffff','#0077b6','#caf0f8','#f77f00','#1d2330'], d:'note', desc:'「ポイント」「例」「まとめ」の枠でわかりやすく。研修向け。',
+   p:'教科書のように「ポイント」「例」「まとめ」の枠を色分けする。重要な言葉は太字と下線、手順は番号付き。初心者にもわかりやすく。'},
+  {id:'roadmap', name:'タイムライン・ロードマップ', tags:['図解','ビジネス定番'], c:['#ffffff','#1d4ed8','#bfdbfe','#f97316','#1d2330'], d:'time', desc:'時間の流れと節目を横長の線で見せる。計画説明に。',
+   p:'左から右へ時間が流れる横長のタイムラインを主役にする。節目（マイルストーン）を丸印で示し、現在地をオレンジ（#F97316）で強調。各フェーズの期間と目標を帯で示す。'},
+  {id:'blueprint', name:'設計図（ブループリント）', tags:['テック','図解','ダーク'], c:['#0d3b66','#faf0ca','#3e7cb1','#f4d35e','#faf0ca'], d:'grid', desc:'青い方眼に白い線。仕組み・構成の説明に。',
+   p:'青焼きの設計図のように、濃い青（#0D3B66）の方眼の背景に白い細線で図を描く。寸法線や注記風のラベルで構成要素を説明する。'},
+  {id:'pastel', name:'パステルやさしい', tags:['やわらか','明るい'], c:['#fff7fb','#f4a6c6','#b8e0d2','#a0c4ff','#3a3a3a'], d:'pop', desc:'パステルと丸ゴシック。案内文や社内報に。',
+   p:'ピンク・ミント・水色のパステルカラーで、角の丸い図形と丸ゴシック体を使う。やわらかく親しみやすい雰囲気にする。'},
+  {id:'minimal', name:'余白たっぷりミニマル', tags:['シンプル','高級感'], c:['#ffffff','#111111','#e5e5e5','#111111','#111111'], d:'minimal', desc:'1ページ1メッセージ。大きな文字と広い余白。',
+   p:'1ページに伝えることは1つだけ。大きな文字と広い余白を使い、色は黒と白のみ。写真や図は1点だけを大きく配置する。'},
+  {id:'gradient', name:'グラデーションモダン', tags:['テック','明るい'], c:['#f5f3ff','#7c3aed','#c4b5fd','#06b6d4','#1e1b4b'], d:'grad', desc:'紫→水色のグラデーションと角丸カード。新サービス紹介に。',
+   p:'紫（#7C3AED）から水色（#06B6D4）へのなめらかなグラデーションを背景や帯に使ったモダンなデザイン。角丸のカード、やわらかい影、太めのゴシック体。'},
+  {id:'map', name:'マップ・ルート', tags:['図解','テック'], c:['#f2f5ef','#2563eb','#cbd5c0','#ef4444','#1d2330'], d:'map', desc:'地図とピンで「道のり」として流れを見せる。',
+   p:'地図のような背景（薄い緑と道路の線）の上に、ルートとピンで流れを表現する。出発点から目的地までのステップを道順として見せる。'},
+  {id:'chalk', name:'黒板・チョーク', tags:['手描き','レトロ','ダーク'], c:['#2f4f3f','#fdfdfd','#9bd3ae','#ffd166','#fdfdfd'], d:'chalk', desc:'黒板にチョークで書いたような手書き風。勉強会に。',
+   p:'深緑の黒板にチョークで書いたような手書き風。白いチョークを基本に、黄色と水色で強調する。線は少しかすれた質感にする。'},
+  {id:'plain-doc', name:'文章中心・プレーン', tags:['シンプル','ビジネス定番'], c:['#ffffff','#1f3a93','#e5e7eb','#1f3a93','#111111'], d:'text', desc:'装飾なし。見出し・箇条書き・表で読ませる。印刷向け。',
+   p:'装飾を使わない文章中心のレイアウト。見出し・箇条書き・表で構成し、色は黒と、見出しに使う紺（#1F3A93）のみ。印刷して読むことを前提にする。'}
+];
+function tileEl(t){
+  const [bg,main,sub,acc,tx]=t.c;
+  return h('div',{class:'tile '+(t.d||'').split(' ').filter(Boolean).map(x=>'d-'+x).join(' '), style:`--t-bg:${bg};--t-main:${main};--t-sub:${sub};--t-accent:${acc};--t-tx:${tx}`, 'aria-hidden':'true'},
+    h('div',{class:'tt'}), h('div',{class:'st'}), h('div',{class:'b b1'}), h('div',{class:'b b2'}), h('div',{class:'b b3'}), h('div',{class:'c'}));
+}
+function themePicker(getId, setId){
+  let tag='すべて', q='';
+  const favs=new Set(lsGet(KIT+'favs',[]));
+  const wrap=h('div',{}), grid=h('div',{class:'themes'}), detail=h('div',{});
+  const tagbar=h('div',{class:'tagbar'});
+  const search=h('input',{type:'search', placeholder:'テーマを検索', style:'flex:1 1 160px', oninput:e=>{ q=e.target.value.trim(); draw(); }});
+  function drawTags(){ tagbar.replaceChildren(...['すべて','★お気に入り',...THEME_TAGS].map(x=>h('button',{type:'button', class:'tag', 'aria-pressed':String(tag===x), onclick:()=>{ tag=x; drawTags(); draw(); }}, x))); }
+  function draw(){
+    const list=THEMES.filter(t=>(tag==='すべて' || (tag==='★お気に入り' ? favs.has(t.id) : t.tags.includes(tag))) && (!q || (t.name+t.desc+t.tags.join('')).includes(q)));
+    grid.replaceChildren(
+      h('button',{type:'button', class:'th', 'aria-pressed':String(!getId()), onclick:()=>{ setId(''); draw(); }},
+        h('div',{class:'tile', style:'--t-bg:var(--head);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px'}, 'テーマなし'),
+        h('div',{class:'nm'}, h('span',{},'指定しない'))),
+      ...list.map(t=>h('button',{type:'button', class:'th', 'aria-pressed':String(getId()===t.id), title:t.desc, onclick:()=>{ setId(t.id); draw(); }},
+        tileEl(t),
+        h('div',{class:'nm'}, h('span',{}, t.name), h('span',{class:'fav'+(favs.has(t.id)?' on':''), role:'button', title:'お気に入り', onclick:e=>{ e.stopPropagation(); favs.has(t.id)?favs.delete(t.id):favs.add(t.id); lsSet(KIT+'favs',[...favs]); draw(); }}, favs.has(t.id)?'★':'☆')))));
+    if(!list.length) grid.append(h('p',{class:'hint'}, tag==='★お気に入り' ? '☆を押すとお気に入りに追加できます' : '該当するテーマがありません'));
+    const cur=THEMES.find(t=>t.id===getId());
+    detail.replaceChildren(cur ? h('div',{class:'themedetail'}, tileEl(cur), h('div',{}, h('p',{}, h('b',{}, cur.name), '　', h('span',{class:'muted'}, cur.tags.join('・'))), h('p',{}, cur.desc), h('p',{class:'muted'}, cur.p))) : '');
+  }
+  wrap.append(h('div',{class:'row', style:'margin-bottom:8px'}, search), tagbar, grid, detail);
+  drawTags(); draw();
+  return wrap;
+}
+// ブランド設定（2つのツールで共有）
+const BRAND_DEF={on:false, main:'#1f4e9c', accent:'#f2a900', prefer:true, font:'', logo:'', credit:''};
+function brandPanel(brand, onChange){
+  const save=()=>{ lsSet(KIT+'brand', brand); onChange(); };
+  return h('div',{},
+    h('label',{class:'row', style:'margin-bottom:8px'}, h('input',{type:'checkbox', checked:brand.on, onchange:e=>{ brand.on=e.target.checked; save(); }}), h('b',{},'ブランド設定を指示に加える')),
+    h('div',{class:'grid2'},
+      h('label',{class:'field'}, h('span',{},'メインカラー'), h('div',{class:'row'}, h('input',{type:'color', value:brand.main, oninput:e=>{ brand.main=e.target.value; save(); }}),
+        h('label',{class:'row', style:'gap:4px;font-size:13px'}, h('input',{type:'checkbox', checked:brand.prefer, onchange:e=>{ brand.prefer=e.target.checked; save(); }}), 'テーマの色より優先'))),
+      h('label',{class:'field'}, h('span',{},'アクセントカラー'), h('input',{type:'color', value:brand.accent, oninput:e=>{ brand.accent=e.target.value; save(); }})),
+      h('label',{class:'field'}, h('span',{},'文字の雰囲気'), h('select',{onchange:e=>{ brand.font=e.target.value; save(); }}, [['','おまかせ'],['ゴシック体','ゴシック体（すっきり）'],['明朝体','明朝体（上品・格調）'],['丸ゴシック体','丸ゴシック体（やわらか）'],['手書き風の文字','手書き風']].map(([k,l])=>h('option',{value:k, selected:brand.font===k}, l)))),
+      h('label',{class:'field'}, h('span',{},'ロゴ用の余白'), h('select',{onchange:e=>{ brand.logo=e.target.value; save(); }}, [['','なし'],['右上','右上'],['左上','左上'],['右下','右下'],['左下','左下']].map(([k,l])=>h('option',{value:k, selected:brand.logo===k}, l)))),
+      h('label',{class:'field'}, h('span',{},'クレジット表記（任意）'), h('input',{type:'text', maxlength:'60', value:brand.credit, placeholder:'例：© 2026 営業推進部', oninput:e=>{ brand.credit=e.target.value; save(); }}))),
+    h('p',{class:'hint'},'ブランド設定は、このPCの2つのツール（資料づくり／スライド）で共通です。'));
+}
+function designBlock(themeId, brand){
+  const t=THEMES.find(x=>x.id===themeId);
+  const lines=[];
+  if(t) lines.push(`デザインテーマ「${t.name}」：${t.p}`);
+  if(brand && brand.on){
+    lines.push(`配色：メインカラー ${brand.main.toUpperCase()}、アクセントカラー ${brand.accent.toUpperCase()}${t && brand.prefer?'（テーマの色よりこちらを優先）':''}`);
+    if(brand.font) lines.push(`文字：${brand.font}を使う`);
+    if(brand.logo) lines.push(`ロゴ：各ページの${brand.logo}に、ロゴを置くための余白を空けておく（そこには何も置かない）`);
+    if(brand.credit.trim()) lines.push(`クレジット：各ページの右下に小さく「${brand.credit.trim()}」と入れる`);
+  }
+  return lines;
+}
+
+/* ===== 伏せ字（AIに渡す前に置き換え、回答を受け取ったら元に戻す） ===== */
+const NAME_RUN='[\\p{Script=Han}\\p{Script=Katakana}A-Za-z0-9ー&＆]{1,20}';
+const MASK_RULES={
+  company:{label:'会社名（株式会社○○、○○(株) など）', prefix:'会社', re:()=>new RegExp(`(?:株式会社|有限会社|合同会社|（株）|\\(株\\))[ 　]?${NAME_RUN}|${NAME_RUN}[ 　]?(?:株式会社|有限会社|合同会社|（株）|\\(株\\))`,'gu')},
+  email:{label:'メールアドレス', prefix:'メール', re:()=>/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g},
+  phone:{label:'電話番号', prefix:'電話', re:()=>/0\d{1,4}[-ー－]\d{1,4}[-ー－]\d{3,4}/g},
+  money:{label:'金額（¥1,000、300万円 など）', prefix:'金額', re:()=>/[¥￥]\s?[\d,，]+(?:\.\d+)?(?:[万億千]円?)?|[\d,，]+(?:\.\d+)?\s?[万億千]?円/g}
+};
+const MASK_DEF={on:true, words:'', auto:{company:true, email:true, phone:true, money:false}};
+function parseWords(words){
+  return words.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{ const m=l.split(/\s*[=＝→]\s*/); return {from:m[0], to:(m[1]||'').replace(/[【】]/g,'')}; }).filter(w=>w.from).sort((a,b)=>b.from.length-a.from.length);
+}
+function applyMask(text, ms){
+  const map=[]; if(!ms.on || !text) return {text, map};
+  let out=text, n=0;
+  for(const w of parseWords(ms.words)){
+    if(!out.includes(w.from)) continue;
+    const ph=`【${w.to||'伏せ字'+(++n)}】`; map.push([w.from, ph]); out=out.split(w.from).join(ph);
+  }
+  for(const [k,r] of Object.entries(MASK_RULES)){
+    if(!ms.auto[k]) continue;
+    const seen=new Map(); let i=0;
+    out=out.replace(r.re(), m=>{
+      let trail=''; const tm=k==='company' && m.match(/(様|殿|御中|さん)$/); if(tm){ trail=tm[0]; m=m.slice(0,-trail.length); }
+      if(!seen.has(m)){ const ph=`【${r.prefix}${i<26?String.fromCharCode(65+i):i+1}】`; i++; seen.set(m,ph); map.push([m,ph]); }
+      return seen.get(m)+trail;
+    });
+  }
+  return {text:out, map};
+}
+function unmask(text, map){ let out=text; for(const [orig,ph] of map) out=out.split(ph).join(orig); return out; }
+function maskPanel(ms, onChange){
+  const save=()=>{ lsSet(KIT+'mask', ms); onChange(); };
+  return h('div',{},
+    h('label',{class:'row', style:'margin-bottom:8px'}, h('input',{type:'checkbox', checked:ms.on, onchange:e=>{ ms.on=e.target.checked; save(); }}), h('b',{},'AIに渡す前に伏せ字にする')),
+    h('label',{class:'field'}, h('span',{},'伏せたい言葉（1行に1つ。「山田商事=顧客A」のように置き換え後の名前も指定できます）'),
+      h('textarea',{rows:'4', value:ms.words, placeholder:'山田商事=顧客A\n田中部長=先方の部長\nプロジェクト・オリオン=新プロジェクト', oninput:debounce(e=>{ ms.words=e.target.value; save(); },300)})),
+    h('div',{class:'checks'}, ...Object.entries(MASK_RULES).map(([k,r])=>h('label',{}, h('input',{type:'checkbox', checked:ms.auto[k], onchange:e=>{ ms.auto[k]=e.target.checked; save(); }}), `${r.label}を自動で伏せる`))),
+    h('p',{class:'note'},'伏せ字の対応表はこのページの中だけに残ります。AIの回答を右下の「元に戻す」に貼り付けると、本当の名前に戻せます。金額を伏せると、AIは計算や比較ができなくなる点に注意してください。'));
+}
+function unmaskPanel(getMap){
+  const inp=h('textarea',{rows:'4', placeholder:'AIの回答をここに貼り付け'}), out=h('textarea',{rows:'4', readonly:true, placeholder:'元に戻した文章がここに出ます'});
+  return h('div',{},
+    inp,
+    h('div',{class:'row', style:'margin:6px 0'},
+      h('button',{class:'btn', onclick:()=>{ const map=getMap(); if(!map.length){ toast('伏せ字にした言葉がありません'); } out.value=unmask(inp.value, map); }},'元に戻す'),
+      h('button',{class:'btn', onclick:()=>copyText(out.value)},'結果をコピー')),
+    out);
+}
+
+/* ===== よく使う設定（プリセット） ===== */
+function presetBar(key, snapshot, apply){
+  const sel=h('select',{'aria-label':'保存した設定'});
+  const fill=()=>{ const list=lsGet(key,[]); sel.replaceChildren(h('option',{value:''}, list.length?'保存した設定を呼び出す':'保存した設定はまだありません'), ...list.map((p,i)=>h('option',{value:String(i)}, p.name))); };
+  sel.addEventListener('change',()=>{ const list=lsGet(key,[]); const p=list[Number(sel.value)]; if(p){ apply(JSON.parse(JSON.stringify(p.data))); toast(`「${p.name}」を呼び出しました`); } sel.value=''; });
+  fill();
+  return h('div',{class:'presets'}, sel,
+    h('button',{class:'btn small', onclick:()=>{ const name=(prompt('この設定に名前を付けて保存します（入力した文章や参考資料は保存されません）')||'').trim().slice(0,40); if(!name) return; const list=lsGet(key,[]).filter(p=>p.name!==name); list.push({name, data:snapshot()}); lsSet(key,list); fill(); toast('保存しました'); }},'設定を保存'),
+    h('button',{class:'btn small ghost', title:'保存した設定を削除', onclick:()=>{ const list=lsGet(key,[]); if(!list.length) return; const name=prompt('削除する設定の名前を入力してください：\n'+list.map(p=>'・'+p.name).join('\n')); if(!name) return; lsSet(key, list.filter(p=>p.name!==name.trim())); fill(); }},'削除'));
+}
+
+
+/* ===== 選択肢 ===== */
+const FIG=['おまかせ','箇条書き','数字を大きく','棒グラフ','折れ線グラフ','円グラフ（構成比）','比較表','フロー図','時系列・ロードマップ','2軸マトリクス','ピラミッド・階層','ビフォー・アフター','写真・イメージ','表紙'];
+const SCENES=[
+  {id:'exec', label:'役員・経営会議への報告', min:10, aud:'exec', flow:[['結論：報告の要点','いちばん伝えたいことと、判断してほしいこと','数字を大きく'],['現状：数字で見る状況','目標との差、前年との比較','棒グラフ'],['要因：なぜそうなったか','主な要因を3つまで','ピラミッド・階層'],['課題とリスク','放置した場合の影響','比較表'],['対応策と効果','打ち手・効果・時期','比較表'],['お願い：判断いただきたいこと','承認事項と期限','箇条書き']]},
+  {id:'proposal', label:'お客様への提案', min:20, aud:'buyer', flow:[['表紙','提案名・宛先・日付','表紙'],['お客様の現状と課題','ヒアリングで聞いた困りごと','箇条書き'],['課題の原因','なぜその課題が起きているか','フロー図'],['ご提案の概要','解決策をひと言で','フロー図'],['導入効果','時間・コストがどれだけ変わるか','ビフォー・アフター'],['導入事例','似た会社での成果','数字を大きく'],['進め方とスケジュール','導入までの流れ','時系列・ロードマップ'],['費用','費用の内訳と考え方','比較表'],['次のステップ','次に決めてほしいこと','箇条書き']]},
+  {id:'progress', label:'社内の進捗報告', min:5, aud:'boss', flow:[['全体の状況（サマリー）','予定どおりか・遅れているか','数字を大きく'],['完了したこと','前回からの成果','箇条書き'],['進行中・遅れていること','遅れの理由と見通し','時系列・ロードマップ'],['課題と対応','相談したいこと','比較表'],['次の予定','次回までにやること','箇条書き']]},
+  {id:'approval', label:'企画の承認・稟議', min:10, aud:'boss', flow:[['提案の要旨','何を・いくらで・なぜ','数字を大きく'],['背景と課題','今の困りごと','箇条書き'],['企画の内容','具体的に何をするか','フロー図'],['費用と効果','投資額と回収の見込み','棒グラフ'],['リスクと対策','起こりうる問題と備え','比較表'],['スケジュールと体制','いつ・誰が','時系列・ロードマップ'],['承認いただきたいこと','決めてほしいこと・期限','箇条書き']]},
+  {id:'training', label:'勉強会・研修', min:30, aud:'new', flow:[['表紙','テーマ・講師・日付','表紙'],['今日のゴール','終わったときにできるようになること','箇条書き'],['全体像','今日の話の地図','フロー図'],['ポイント①','','おまかせ'],['ポイント②','','おまかせ'],['ポイント③','','おまかせ'],['例・演習','手を動かしてみる','写真・イメージ'],['まとめ','覚えて帰ってほしい3つ','箇条書き'],['質疑応答','','箇条書き']]},
+  {id:'seminar', label:'セミナー・展示会での登壇', min:20, aud:'public', flow:[['表紙','タイトル・登壇者','表紙'],['つかみ：問いかけ','会場に問いかける一言','写真・イメージ'],['自己紹介・会社紹介','短く','箇条書き'],['よくある課題','聞き手が共感する困りごと','ビフォー・アフター'],['解決のアイデア','考え方のポイント','フロー図'],['事例','実際にうまくいった例','数字を大きく'],['まとめ','持ち帰ってほしいこと','箇条書き'],['お問い合わせ','連絡先・次の行動','箇条書き']]},
+  {id:'product', label:'新サービス・製品の紹介', min:10, aud:'buyer', flow:[['表紙','サービス名とキャッチコピー','表紙'],['ひと言でいうと','何ができるサービスか','数字を大きく'],['こんな困りごとはありませんか','対象となる人の悩み','箇条書き'],['特長3つ','他との違い','比較表'],['使い方・画面','使う流れ','フロー図'],['料金','プランと価格','比較表'],['導入事例','成果の数字','数字を大きく'],['お問い合わせ','次の行動','箇条書き']]},
+  {id:'budget', label:'予算・計画の説明', min:15, aud:'exec', flow:[['結論：予算の総額と前年比','','数字を大きく'],['前期の振り返り','計画と実績の差','棒グラフ'],['今期の重点施策','力を入れること3つ','ピラミッド・階層'],['予算の内訳','項目別の金額','円グラフ（構成比）'],['前年との差の理由','増減の要因','比較表'],['目標（KPI）と確認の仕方','何をいつ確認するか','時系列・ロードマップ']]},
+  {id:'retro', label:'プロジェクトの振り返り', min:15, aud:'boss', flow:[['概要','プロジェクトの目的と期間','箇条書き'],['目標と結果','計画との比較','比較表'],['よかったこと','続けたいこと','箇条書き'],['うまくいかなかったこと','事実として','箇条書き'],['原因','なぜ起きたか','ピラミッド・階層'],['次への改善策','次に活かすこと','比較表']]},
+  {id:'kaizen', label:'業務改善の提案（社内）', min:10, aud:'boss', flow:[['今の困りごと（数字で）','かかっている時間・手間','数字を大きく'],['原因','なぜ時間がかかるのか','フロー図'],['改善案','何をどう変えるか','ビフォー・アフター'],['効果','削減できる時間・コスト','棒グラフ'],['進め方','試行から展開まで','時系列・ロードマップ'],['お願い','協力してほしいこと','箇条書き']]},
+  {id:'research', label:'調査結果の共有', min:10, aud:'dept', flow:[['結論','調査でわかったこと','数字を大きく'],['調査の概要','目的・方法・対象','箇条書き'],['主な結果','データで示す','棒グラフ'],['わかったこと（示唆）','結果から言えること','2軸マトリクス'],['次のアクション','誰が何をするか','箇条書き']]},
+  {id:'recruit', label:'採用・会社説明', min:20, aud:'public', flow:[['表紙','会社名・キャッチコピー','表紙'],['会社をひと言で','','数字を大きく'],['事業内容','何をしている会社か','フロー図'],['数字で見る会社','社員数・拠点など','数字を大きく'],['働く人と文化','写真や声','写真・イメージ'],['仕事内容','入社後の仕事','時系列・ロードマップ'],['選考の流れ','','フロー図']]},
+  {id:'free', label:'その他（自由）', min:10, aud:'boss', flow:[['表紙','','表紙'],['','','おまかせ'],['まとめ','','箇条書き']]}
+];
+const AUD=[
+  ['exec','経営層・役員','最初の1枚で結論がわかるように。金額・%などの数字と、判断してほしいことを明確に。細かい説明は付録へ'],
+  ['boss','部長・管理職','現状・課題・対策のつながりを明確に。リスクとスケジュールを入れる'],
+  ['staff','現場の担当者','具体的な作業・手順・何が変わるかを中心に。現場の言葉で'],
+  ['buyer','お客様（決裁者）','投資対効果・リスク・他社事例を中心に。専門用語は最小限'],
+  ['user','お客様（担当者）','導入後の使い方・手間・サポート体制を具体的に'],
+  ['expert','技術者・専門家','仕組み・根拠・データの出典を正確な用語で'],
+  ['new','新人・初めての人','用語を説明し、全体像を先に見せ、たとえ話を使う'],
+  ['dept','他部署・社内全体','前提を省きすぎず、自分たちに関係することを明確に'],
+  ['public','社外の一般の参加者','興味を引く導入とストーリーを重視。文字は少なく大きく']
+];
+const DENS=[['few','少なめ','1枚3行まで・話して伝える'],['mid','標準','1枚5行まで'],['many','多め','配布資料として読んでわかる']];
+const OPTS=[
+  ['msgTitle','各スライドのタイトルを「言いたいこと」の文にしてもらう（例：×売上推移 → ○売上は3期連続で増加）'],
+  ['notes','各スライドに発表者メモ（話す内容）を付けてもらう'],
+  ['nofab','数字・固有名詞は素材にあるものだけ使い、ないものは【要確認】にしてもらう'],
+  ['qa','想定される質問と答えを付けてもらう'],
+  ['appendix','細かいデータは「付録」スライドに回してもらう'],
+  ['ask','作る前に、足りない情報があれば質問してもらう']
+];
+const AI=[['any','汎用'],['claude','Claude'],['chatgpt','ChatGPT'],['copilot','Copilot（PowerPoint）'],['gemini','Gemini（Googleスライド）'],['notebooklm','NotebookLM'],['text','構成表だけ（テキスト）']];
+const AI_OUT={
+  any:'作成したスライドは、PowerPointで作り直しやすいよう、スライドごとに「タイトル・本文・図の説明・発表者メモ」の順で書き出してください。',
+  claude:'PowerPointファイル（.pptx）として作成してください。',
+  chatgpt:'PowerPointファイル（.pptx）を作成し、ダウンロードできるようにしてください。',
+  copilot:'この内容でプレゼンテーションを作成してください。各スライドは簡潔に。',
+  gemini:'Googleスライドで使えるよう、スライドを作成してください（作成できない場合は、スライドごとの内容を順番に書き出してください）。',
+  notebooklm:'ソースとして追加した資料をもとに、スライド資料を作成してください。',
+  text:'スライドはまだ作らず、スライドごとの「タイトル・本文の要点・図の案・発表者メモ」を表で出力してください。'
+};
+const USES=[['content','内容の元にする'],['structure','構成を参考にする'],['look','デザインの雰囲気を参考にする'],['update','前回の資料を最新の情報で作り直す']];
+const CHECK=['数字・固有名詞が元の資料と合っている','タイトルだけを順に読んでも話がつながる','1枚に言いたいことは1つになっている','文字が多すぎない（後ろの席からも読める大きさ）','結論が最初のほうにある','聞き手が知りたいことに答えている','伏せ字を元に戻した','社外秘の情報が入っていない（社外で使う場合）'];
+
+/* ===== 状態 ===== */
+const DEF={scene:'exec', aud:'exec', min:10, count:0, dens:'mid', opts:['msgTitle','nofab','notes'], ai:'any', twoStep:true, theme:'corp-blue', uses:['content'], flow:null, flowEdited:false};
+let S=Object.assign({}, DEF, lsGet(TOOL+'state',{}));
+let T=Object.assign({message:'', data:'', goal:''}, ssGet(TOOL+'text',{}));
+const refs=[];
+const brand=Object.assign({}, BRAND_DEF, lsGet(KIT+'brand',{}));
+const ms=Object.assign({}, MASK_DEF, lsGet(KIT+'mask',{}), {auto:Object.assign({}, MASK_DEF.auto, (lsGet(KIT+'mask',{})||{}).auto||{})});
+let step=0, lastMap=[];
+const scene=()=>SCENES.find(x=>x.id===S.scene)||SCENES[0];
+if(!Array.isArray(S.flow) || !S.flow.length) S.flow=scene().flow.map(r=>[...r]);
+const saveS=()=>lsSet(TOOL+'state',S), saveT=()=>ssSet(TOOL+'text',T);
+
+/* ===== 指示文を組み立てる ===== */
+function build(){
+  const sc=scene(), aud=AUD.find(a=>a[0]===S.aud)||AUD[0], dens=DENS.find(d=>d[0]===S.dens);
+  const rows=S.flow.filter(r=>r[0].trim()||r[1].trim());
+  const count=S.count||rows.length;
+  const two=S.twoStep && S.ai!=='text';
+  const has=refs.length>0, nb=S.ai==='notebooklm';
+  const L=['# 依頼', `「${sc.id==='free'?'プレゼン':sc.label}」で使うプレゼン資料（スライド）を作成してください。`, ''];
+  L.push('# 前提', `- 場面：${sc.label}（発表時間 約${S.min}分、スライド 約${count}枚）`, `- 聞き手：${aud[1]}。${aud[2]}`);
+  if(T.goal.trim()) L.push(`- このプレゼンのゴール（聞き手にしてほしいこと）：${T.goal.trim()}`);
+  L.push(`- いちばん伝えたいこと：${T.message.trim()||'（ここに結論を書いてください）'}`, '');
+  if(rows.length){
+    L.push(`# 構成（1スライド1メッセージ${count!==rows.length?`。全体で約${count}枚になるよう、必要に応じて分けたりまとめたりしてください`:''}）`, '| No | スライドの役割 | 伝えたいこと・入れる内容 | 図・表の種類 |', '|---|---|---|---|');
+    rows.forEach((r,i)=>L.push(`| ${i+1} | ${r[0]||'（おまかせ）'} | ${r[1]||'－'} | ${r[2]||'おまかせ'} |`));
+    L.push('');
+  }
+  if(T.data.trim()) L.push('# 使ってほしい数字・データ・事実', T.data.trim(), '');
+  if(has){
+    const UI={content:'参考資料の内容をスライドの元にしてください', structure:'参考資料の構成（話の順番）を参考にしてください', look:'参考資料のデザインの雰囲気（色・レイアウト）を参考にしてください', update:'参考資料を前回の版として、「使ってほしい数字・データ」で最新の内容に作り直してください'};
+    L.push('# 参考資料の使い方', ...S.uses.map(u=>'- '+UI[u]), '');
+  }
+  L.push('# スライドの作り方');
+  L.push(`- 文字の量：${dens[1]}（${dens[2]}）`);
+  const OM={msgTitle:'各スライドのタイトルは、そのスライドで言いたいことを短い文で書く（例：×「売上推移」→ ○「売上は3期連続で増加」）', notes:'各スライドに、発表者が話す内容のメモ（発表者ノート）を付ける', nofab:'数字・日付・固有名詞は、このメッセージと参考資料にあるものだけを使う。ないものは推測せず【要確認】と書く', qa:'最後に、聞き手から出そうな質問と答えを3つ付ける（スライドとは別に）', appendix:'細かいデータや補足は、最後の「付録」スライドにまとめる', ask:'作り始める前に、足りない情報があれば質問してください（3つまで）。答えを受けてから作成してください'};
+  for(const o of S.opts) if(OM[o]) L.push('- '+OM[o]);
+  L.push('');
+  const d=designBlock(S.theme, brand);
+  if(d.length) L.push('# デザイン', ...d.map(x=>'- '+x), '- すべてのスライドで同じデザインを使い、統一感を出す', '');
+  const out=AI_OUT[S.ai]||AI_OUT.any;
+  const refText = has && !nb ? refsBlock(refs) : (has&&nb ? '（ソースとして追加した資料）' : '');
+  if(!two){
+    L.push('# 出力', '- '+out);
+    if(refText) L.push('', '# 参考資料', refText);
+    return [L.join('\n').replace(/\n{3,}/g,'\n\n').trim()];
+  }
+  const p1=[...L, '# 出力（今回は構成案だけ）', '- まだスライドは作らないでください', '- スライドごとに「タイトル（言いたいこと）」「本文の要点（3〜5行）」「図・表の案」を表で示してください', '- 構成について確認したい点があれば、最後に質問してください'];
+  if(refText) p1.push('', '# 参考資料', refText);
+  const p2=['構成案を確認しました。この構成でスライドを作成してください。', '', '# 修正してほしい点（あれば書き足してください）', '- （なし）', ''];
+  if(d.length) p2.push('# デザイン', ...d.map(x=>'- '+x), '- すべてのスライドで同じデザインを使い、統一感を出す', '');
+  p2.push('# 出力', '- '+out);
+  return [p1.join('\n').replace(/\n{3,}/g,'\n\n').trim(), p2.join('\n').trim()];
+}
+
+/* ===== 画面 ===== */
+const $form=document.getElementById('form'), $out=document.getElementById('out');
+let outTA, badges, stepBar, mapBox, rp, flowBox;
+const update=debounce(()=>{ saveS(); saveT(); renderOut(); }, 120);
+function card(num, title, ...kids){ return h('section',{class:'card'}, h('h2',{}, h('span',{class:'num'}, num), title), ...kids); }
+function drawFlow(){
+  const tb=h('tbody',{});
+  S.flow.forEach((r,i)=>{
+    const edit=()=>{ S.flowEdited=true; update(); };
+    tb.append(h('tr',{},
+      h('td',{class:'no'}, String(i+1)),
+      h('td',{}, h('input',{type:'text', value:r[0], placeholder:'スライドの役割（例：結論）', oninput:e=>{ r[0]=e.target.value; edit(); }}),
+        h('input',{type:'text', class:'sub', value:r[1], placeholder:'伝えたいこと・入れる内容（任意）', oninput:e=>{ r[1]=e.target.value; edit(); }})),
+      h('td',{class:'fig', style:'width:170px'}, h('select',{'aria-label':'図・表の種類', onchange:e=>{ r[2]=e.target.value; edit(); }}, FIG.map(f=>h('option',{value:f, selected:r[2]===f}, f)))),
+      h('td',{class:'ops'},
+        h('button',{class:'btn ghost small', 'aria-label':'上へ', disabled:i===0, onclick:()=>{ [S.flow[i-1],S.flow[i]]=[S.flow[i],S.flow[i-1]]; S.flowEdited=true; drawFlow(); update(); }},'↑'),
+        h('button',{class:'btn ghost small', 'aria-label':'下に1枚追加', title:'下に1枚追加', onclick:()=>{ S.flow.splice(i+1,0,['','','おまかせ']); S.flowEdited=true; drawFlow(); update(); }},'＋'),
+        h('button',{class:'btn ghost small', 'aria-label':'削除', onclick:()=>{ S.flow.splice(i,1); S.flowEdited=true; drawFlow(); update(); }},'✕'))));
+  });
+  flowBox.replaceChildren(h('table',{class:'flow'}, tb),
+    h('div',{class:'row'}, h('button',{class:'btn small', onclick:()=>{ S.flow.push(['','','おまかせ']); S.flowEdited=true; drawFlow(); update(); }},'＋ スライドを追加'),
+      h('button',{class:'btn small', onclick:()=>{ S.flow=scene().flow.map(r=>[...r]); S.flowEdited=false; drawFlow(); update(); }},'場面の標準構成に戻す')));
+}
+function renderForm(){
+  flowBox=h('div',{});
+  const minIn=h('input',{type:'number', min:'1', max:'180', value:S.min, style:'width:80px', oninput:e=>{ S.min=Math.max(1,+e.target.value||1); update(); }});
+  const cntIn=h('input',{type:'number', min:'0', max:'100', value:S.count||'', placeholder:'自動', style:'width:80px', oninput:e=>{ S.count=Math.max(0,+e.target.value||0); update(); }});
+  const audPills=h('div',{});
+  const drawAud=()=>audPills.replaceChildren(pills(AUD.map(a=>[a[0],a[1],a[2]]), S.aud, v=>{ S.aud=v; update(); }));
+  drawAud();
+  rp=refsPanel(refs, update, {defaultMode:'full'});
+  $form.replaceChildren(
+    card('1','場面と聞き手',
+      h('div',{class:'field'}, h('span',{},'どんな場面？'), pills(SCENES.map(s=>[s.id,s.label]), S.scene, v=>{
+        if(S.flowEdited && !confirm('構成を場面の標準に置き換えますか？（「キャンセル」なら今の構成のまま場面だけ変えます）')){ S.scene=v; update(); return; }
+        S.scene=v; const sc=scene(); S.flow=sc.flow.map(r=>[...r]); S.flowEdited=false; S.min=sc.min; S.aud=sc.aud; minIn.value=sc.min; drawAud(); drawFlow(); update(); })),
+      h('div',{class:'field'}, h('span',{},'説明する相手'), audPills),
+      h('div',{class:'row', style:'margin-bottom:10px'}, h('label',{class:'row', style:'gap:6px'}, '発表時間', minIn, '分'), h('label',{class:'row', style:'gap:6px'}, 'スライド枚数', cntIn, '枚'), h('span',{class:'hint', style:'margin:0'},'枚数を空欄にすると構成の行数になります')),
+      h('label',{class:'field'}, h('span',{},'ゴール（聞き終わった相手にしてほしいこと）'), h('input',{type:'text', value:T.goal, placeholder:'例：来期の予算案を承認してもらう', oninput:e=>{ T.goal=e.target.value; update(); }})),
+      h('label',{class:'field'}, h('span',{},'いちばん伝えたいこと（結論）'), h('textarea',{rows:'2', value:T.message, placeholder:'例：システム更新に1,200万円を投資すると、年間の作業時間を2,000時間減らせる', oninput:e=>{ T.message=e.target.value; update(); }}))),
+    card('2','構成（1スライド1メッセージ）', h('p',{class:'hint'},'場面を選ぶと標準の流れが入ります。書き換え・並べ替え・追加ができます。'), flowBox),
+    card('3','素材',
+      h('label',{class:'field'}, h('span',{},'使ってほしい数字・データ・事実'), h('textarea',{rows:'4', value:T.data, placeholder:'例：\n・作業時間：月170時間（手作業の集計）\n・更新費用：1,200万円（3年リース）', oninput:e=>{ T.data=e.target.value; update(); }})),
+      h('div',{class:'field'}, h('span',{},'参考にする既存の資料（前回のスライド、元になる文書など）'), rp.el),
+      h('div',{class:'field'}, h('span',{},'参考資料の使い方'), pills(USES, S.uses, v=>{ S.uses=v; update(); }, true))),
+    card('4','作り方とAI',
+      h('div',{class:'field'}, h('span',{},'文字の量'), pills(DENS.map(d=>[d[0],d[1],d[2]]), S.dens, v=>{ S.dens=v; update(); })),
+      h('div',{class:'field'}, h('span',{},'AIへのお願い'), h('div',{class:'checks'}, ...OPTS.map(([k,l])=>h('label',{}, h('input',{type:'checkbox', checked:S.opts.includes(k), onchange:e=>{ S.opts=e.target.checked?[...S.opts,k]:S.opts.filter(x=>x!==k); update(); }}), l)))),
+      h('div',{class:'field'}, h('span',{},'使うAI'), pills(AI, S.ai, v=>{ S.ai=v; update(); })),
+      h('label',{class:'row'}, h('input',{type:'checkbox', checked:S.twoStep, onchange:e=>{ S.twoStep=e.target.checked; step=0; update(); }}), h('b',{},'まず構成案だけを出してもらう（2段階・おすすめ）')),
+      h('p',{class:'hint', style:'margin:4px 0 0'},'手順1で構成案を確認し、よければ手順2でスライドを作ってもらいます。いきなり作るより手戻りが少なくなります。'),
+      h('p',{class:'note'},'NotebookLMは参考資料を「ソース」として追加してください（指示文には入れません）。Copilotは入力できる文字数に上限があるため、長い場合は素材を短くしてください。')),
+    card('5','デザインテーマ', themePicker(()=>S.theme, id=>{ S.theme=id; update(); }), h('h3',{style:'font-size:14px;margin:16px 0 8px'},'ブランド設定'), brandPanel(brand, update)),
+    card('6','伏せ字（社名・金額などをAIに渡さない）', maskPanel(ms, update))
+  );
+  drawFlow();
+}
+function renderOut(){
+  const steps=build(); if(step>=steps.length) step=0;
+  const m=applyMask(steps.join('\n\u0000STEP\u0000\n'), ms); lastMap=m.map;
+  const parts=m.text.split('\n\u0000STEP\u0000\n');
+  outTA.value=parts[step];
+  stepBar.replaceChildren(...(parts.length>1 ? parts.map((_,i)=>h('button',{class:'btn small'+(i===step?' primary':''), onclick:()=>{ step=i; renderOut(); }}, i===0?'手順1：構成案をもらう':'手順2：スライドを作ってもらう')) : []));
+  badges.replaceChildren(h('span',{class:'badge'}, `${parts[step].length.toLocaleString()}字`), h('span',{class:'badge'+(lastMap.length?' on':'')}, ms.on ? `伏せ字 ${lastMap.length}件` : '伏せ字オフ'));
+  mapBox.replaceChildren(lastMap.length ? h('details',{}, h('summary',{class:'hint', style:'cursor:pointer'},'伏せ字の対応表を見る'), h('table',{class:'map'}, ...lastMap.map(([o,p])=>h('tr',{}, h('td',{},p), h('td',{},o))))) : '');
+}
+function initOut(){
+  outTA=h('textarea',{readonly:true, 'aria-label':'AIへの指示文'}); badges=h('div',{class:'row'}); stepBar=h('div',{class:'steps'}); mapBox=h('div',{});
+  $out.replaceChildren(
+    h('section',{class:'card out'},
+      h('div',{class:'outbar'}, h('h2',{style:'margin:0;font-size:15px'},'AIへの指示文'), h('span',{class:'grow'}), badges),
+      stepBar, outTA,
+      h('div',{class:'row', style:'margin-top:8px'},
+        h('button',{class:'btn primary', onclick:()=>copyText(outTA.value,'コピーしました。AIに貼り付けてください')},'コピー'),
+        h('button',{class:'btn', onclick:()=>download(`スライド指示_${new Date().toISOString().slice(0,10)}.txt`, outTA.value, 'text/plain;charset=utf-8')},'テキストで保存'),
+        h('button',{class:'btn ghost', onclick:()=>{ if(!confirm('入力した文章と参考資料をクリアしますか？（設定と構成は残ります）')) return; T={message:'',data:'',goal:''}; refs.length=0; saveT(); renderForm(); renderOut(); }},'入力をクリア')),
+      mapBox,
+      h('p',{class:'hint', style:'margin-top:8px'},'社外のAIサービスに貼り付ける前に、会社のAI利用ルールを確認してください。')),
+    h('section',{class:'card ck'}, h('h2',{},'できあがったスライドの確認'), ...CHECK.map(c=>h('label',{}, h('input',{type:'checkbox'}), c))),
+    h('section',{class:'card'}, h('h2',{},'AIの回答の伏せ字を元に戻す'), unmaskPanel(()=>lastMap)));
+}
+initOut(); renderForm(); renderOut();
+setupDrop(fs=>rp.addFiles(fs));
+document.getElementById('presets').append(presetBar(TOOL+'presets', ()=>JSON.parse(JSON.stringify(S)), d=>{ S=Object.assign({}, DEF, d); if(!Array.isArray(S.flow)||!S.flow.length) S.flow=scene().flow.map(r=>[...r]); saveS(); renderForm(); renderOut(); }));
+const foot=document.getElementById('foot');
+foot.append(`スライド指示メーカー v${VERSION}　外部通信なし・指示文はこの画面で作るだけでAIには送りません`);
+if(PROMO.url && /^https:\/\//.test(PROMO.url)) foot.append('　', h('a',{href:PROMO.url, target:'_blank', rel:'noopener noreferrer'}, PROMO.label));
+})();
+</script>
+</body>
+</html>
