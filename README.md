@@ -7,7 +7,7 @@
 
 ## ▶ 使ってみる
 
-**https://YOUR-NAME.github.io/prompt-slides/**
+**https://fmrnzz6414.github.io/prompt-slides/**
 
 <!-- 公開後、YOUR-NAME をGitHubのユーザー名に書き換えてください -->
 
@@ -49,8 +49,8 @@ Chrome / Edge の最新版で動作を確認しています。PDFは読み込め
 
 ## 関連リンク
 
-- 姉妹ツール：資料づくり指示メーカー（デザインテーマ・ブランド設定・伏せ字リストを共有します）
-- 作品一覧（Notion）：準備中
+- 姉妹ツール：資料づくり指示メーカー **https://fmrnzz6414.github.io/prompt-docs/** （デザインテーマ・ブランド設定・伏せ字リストを共有します）
+- 作品一覧（Notion）：https://unmarred-tailor-a76.notion.site/41e82b7a5046815d92c5caa2932b3dae?p=43382b7a50468119a115f1709e3e6778&pm=s
 - 高機能版：準備中
 
 ## 利用条件
@@ -61,4 +61,4 @@ Chrome / Edge の最新版で動作を確認しています。PDFは読み込め
 
 ---
 
-作者：YOUR-NAME ／ ご意見・不具合報告は [Issues](../../issues) からどうぞ
+作者：fmrnzz6414 ／ ご意見・不具合報告は [Issues](../../issues) からどうぞ
