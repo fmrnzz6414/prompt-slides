@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- セキュリティ設定：外部との通信・外部ファイルの読み込みをすべて禁止しています（AIにも直接は送りません） -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <title>スライド指示メーカー</title>
+<!-- アイコン：パソコンのタブは埋め込み画像、スマホのホーム画面は同じフォルダの画像（icon-180.png・icon-192.png） -->
+<link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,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">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <style>
 :root{
   --bg:#f5f6f8;--card:#fff;--text:#1d2330;--muted:#667085;--line:#e3e6eb;--head:#f0f2f5;
@@ -161,7 +165,7 @@ footer a{color:var(--accent)}
 (() => {
 'use strict';
 const PROMO = { url: '', label: '高機能版はこちら' };
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const TOOL='prompt-slides:';
 /* ===== 共通部品（資料づくり指示メーカー／スライド指示メーカー） ===== */
 const KIT='ai-prompt-kit:';          // 2つのツールで共有する設定（テーマのお気に入り・ブランド・伏せ字リスト）
